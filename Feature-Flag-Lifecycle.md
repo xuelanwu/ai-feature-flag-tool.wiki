@@ -1,48 +1,37 @@
 # Feature Flag Lifecycle
 
-This page explains the lifecycle of feature flags in this system, why each state exists, and how they interact with approval and runtime activation. The goal is to provide engineering-level understanding for developers and reviewers.
+This page explains the **state machine of feature flags** in the system and how flags transition from creation to runtime activation. The focus is on **what happens to a flag**, not who approves it or why.
 
----
+## Overview
 
-## Lifecycle Overview
-
-A feature flag in this system moves through **four main stages**:
+A feature flag progresses through four main states:
 
 
-Each stage has a clear purpose:
+### State Descriptions
 
-| Stage               | Description                                                                 | Who Acts / Decision Point                             |
-|--------------------|-----------------------------------------------------------------------------|-------------------------------------------------------|
-| **Submitted**       | Engineer submits a new flag with metadata: name, description, scope, code changes, and initial rollout percentage. | Submitter / Engineer                                   |
-| **Pending Approval**| Flag is visible to reviewers. AI-assisted risk analysis provides advisory signals. | Reviewers / Approvers                                 |
-| **Approved / Rejected** | Human reviewers decide if the flag is safe to move forward. Reasons for rejection may include high risk score, missing rollback plan, or unclear scope. | Approvers                                             |
-| **Active / Inactive** | Approved flags can be toggled on or off in the management console. Active flags are evaluated by application code at runtime. | Engineers / Product / Release Managers                |
+- **Submitted**  
+  - Initial state when a new flag is defined.
+  - Captures the feature intent, description, scope, and rollout strategy.
 
----
+- **Pending Approval**  
+  - Flag is ready for governance review.
+  - System can attach advisory signals (AI risk score), but no decisions are enforced automatically.
 
-## Why Each Stage Exists
+- **Approved / Rejected**  
+  - Outcome of the review process.
+  - Approval does not automatically toggle the feature.
+  - Rejection may require resubmission with more context or risk mitigation.
 
-### 1. Submitted
-- Captures **intent** and context for a new feature.
-- Ensures that the flag is documented with scope, rollout strategy, and code changes.
-- Makes it possible to **track changes** and generate audit logs in the future.
+- **Active / Inactive**  
+  - Controls runtime behavior in the application.
+  - Active flags are evaluated by application code at runtime.
+  - Rollout percentage determines fraction of users exposed.
 
-### 2. Pending Approval
-- Introduces **governance** without blocking development.
-- Decouples code merge from release decision.
-- AI risk analysis gives early warning about potential rollout issues (advisory only).
+### Rollout Percentage
 
-### 3. Approved / Rejected
-- Human reviewers make the final call on **whether it is safe to enable** the feature.
-- Flags are not automatically activated by AI.
-- This separation prevents accidental releases and reduces blast radius.
-
-### 4. Active / Inactive
-- Active flags are evaluated by application code at runtime.
-- Rollout percentage allows gradual exposure to users.
-- Inactive flags are **effectively off**, regardless of code changes.
-
----
+- Each flag can define a rollout percentage (e.g., 10%).  
+- Runtime evaluation uses this value to gradually expose the feature.  
+- Allows teams to test and mitigate risk without impacting all users.
 
 ## Feature Flag State Diagram
 
@@ -61,22 +50,7 @@ ASCII representation of the flag lifecycle:
   [Active]   [Inactive]
 
 ```
-         
+### Notes
 
-
-
-## Notes on Rollout Percentage
-
-- Each flag can define an initial rollout percentage (e.g., 10% of users).
-- Runtime evaluation (via `featureFlagClient.isEnabled()`) uses this value to gate feature exposure.
-- Allows teams to **gradually release features**, test, and roll back if needed.
-
----
-
-## Best Practices
-
-1. **Separate approval from activation** – ensures governance without slowing down development.
-2. **Document intent clearly** – name, description, scope, and code changes.
-3. **Leverage AI advisory** – it’s a signal, not a decision.
-4. **Use small rollout percentages** for high-risk flags.
-5. **Audit state transitions** – record who approved/rejected and when.
+- This lifecycle separates **flag definition, review, and runtime execution**.  
+- It provides clarity and auditability without prescribing detailed approval policies.        
